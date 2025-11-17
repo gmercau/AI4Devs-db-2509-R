@@ -1,0 +1,153 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Candidate {
+  id                Int               @id @default(autoincrement())
+  firstName         String            @db.VarChar(100)
+  lastName          String            @db.VarChar(100)
+  email             String            @unique @db.VarChar(255)
+  phone             String?           @db.VarChar(15)
+  address           String?           @db.VarChar(100)
+  educations        Education[]
+  workExperiences   WorkExperience[]
+  resumes           Resume[]
+  applications      Application[]
+}
+
+model Education {
+  id            Int       @id @default(autoincrement())
+  institution   String    @db.VarChar(100)
+  title         String    @db.VarChar(250)
+  startDate     DateTime
+  endDate       DateTime?
+  candidateId   Int
+  candidate     Candidate @relation(fields: [candidateId], references: [id])
+}
+
+model WorkExperience {
+  id          Int       @id @default(autoincrement())
+  company     String    @db.VarChar(100)
+  position    String    @db.VarChar(100)
+  description String?   @db.VarChar(200)
+  startDate   DateTime
+  endDate     DateTime?
+  candidateId Int
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+}
+
+model Resume {
+  id          Int       @id @default(autoincrement())
+  filePath    String    @db.VarChar(500)
+  fileType    String    @db.VarChar(50)
+  uploadDate  DateTime
+  candidateId Int
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+}
+
+// Add these models to your existing schema.prisma
+
+model Company {
+  id        Int        @id @default(autoincrement())
+  name      String     @db.VarChar(255)
+  employees Employee[]
+  positions Position[]
+}
+
+model InterviewFlow {
+  id          Int            @id @default(autoincrement())
+  description String         @db.VarChar(255)
+  positions   Position[]
+  steps       InterviewStep[]
+}
+
+model InterviewType {
+  id          Int            @id @default(autoincrement())
+  name        String         @db.VarChar(255)
+  description String?        @db.Text
+  steps       InterviewStep[]
+}
+
+model Employee {
+  id        Int        @id @default(autoincrement())
+  companyId Int
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String     @db.VarChar(255)
+  email     String     @unique @db.VarChar(255)
+  role      String     @db.VarChar(255)
+  isActive  Boolean    @default(true)
+  interviews Interview[]
+}
+
+model InterviewStep {
+  id              Int           @id @default(autoincrement())
+  interviewFlowId Int
+  interviewFlow   InterviewFlow @relation(fields: [interviewFlowId], references: [id], onDelete: Cascade)
+  interviewTypeId Int
+  interviewType   InterviewType @relation(fields: [interviewTypeId], references: [id], onDelete: Cascade)
+  name            String        @db.VarChar(255)
+  orderIndex      Int
+  interviews      Interview[]
+}
+
+model Position {
+  id                Int          @id @default(autoincrement())
+  companyId         Int
+  company           Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  interviewFlowId   Int
+  interviewFlow     InterviewFlow @relation(fields: [interviewFlowId], references: [id], onDelete: Cascade)
+  title             String       @db.VarChar(255)
+  description       String?      @db.Text
+  status            String       @db.VarChar(255)
+  isVisible         Boolean      @default(true)
+  location          String?      @db.VarChar(255)
+  jobDescription    String?      @db.Text
+  requirements      String?      @db.Text
+  responsibilities  String?      @db.Text
+  salaryMin         Decimal?     @db.Decimal(10, 2)
+  salaryMax         Decimal?     @db.Decimal(10, 2)
+  employmentType    String?      @db.VarChar(255)
+  benefits          String?      @db.Text
+  companyDescription String?     @db.Text
+  applicationDeadline DateTime?
+  contactInfo       String?      @db.VarChar(255)
+  applications      Application[]
+}
+
+model Application {
+  id             Int        @id @default(autoincrement())
+  positionId     Int
+  position       Position   @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  candidateId    Int
+  candidate      Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  applicationDate DateTime? @default(now())
+  status         String     @db.VarChar(255)
+  notes          String?    @db.Text
+  interviews     Interview[]
+}
+
+model Interview {
+  id              Int          @id @default(autoincrement())
+  applicationId   Int
+  application     Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  interviewStepId Int
+  interviewStep   InterviewStep @relation(fields: [interviewStepId], references: [id], onDelete: Cascade)
+  employeeId      Int
+  employee        Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  interviewDate   DateTime?
+  result          String?      @db.VarChar(255)
+  score           Int?
+  notes           String?      @db.Text
+}
